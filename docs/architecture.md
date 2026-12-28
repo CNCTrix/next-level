@@ -26,11 +26,12 @@ reaches parity.
 | Core | `src/yudx_next/spec.py` | Typed build spec and JSON parsing |
 | Rules | `src/yudx_next/rules.py` | Validation and safety calculations |
 | Plan | `src/yudx_next/plan.py` | Deterministic plan and build sheet |
-| CLI | `src/yudx_next/cli.py` | `yudx-next validate` / `plan` |
-| Generator | planned `generate` module | Klipper configs, wiring and BOM |
-| Runtime | planned `runtime/` | Toolchanger macros and optional Klipper extra |
+| Catalog | `src/yudx_next/catalog.py` | Verified board, carriage and probe pin data |
+| Generator | `src/yudx_next/generate.py` + `templates/` | Klipper configs, manifest, wiring and BOM |
+| CLI | `src/yudx_next/cli.py` | `yudx-next validate` / `plan` / `generate` |
+| Runtime | `src/yudx_next/templates/toolchanger/` | Ported YUDX macros; optional Klipper extra later |
 | Web UI | planned `web/` | Guided setup and calibration panel |
-| Verification | `tests/`, `tests/bbox_klippy/`, CI | Unit checks and virtual Klippy runs |
+| Verification | `tests/`, `tests/bbox_klippy/`, `tests/bundle_klippy/`, CI | Unit checks and virtual Klippy runs |
 | Research | `docs/` | Motion, calibration, BBox test results and references |
 
 ## Data flow
@@ -38,9 +39,30 @@ reaches parity.
 ```text
 build.json ──► spec.py ──► rules.py ──► plan.py ──► CLI / web UI
                               │
-                              ├──► generate (planned): printer.cfg, toolchanger/*.cfg, BOM
-                              └──► runtime (planned): macros / extension
+                              ├──► generate.py: printer.cfg, essential_macros.cfg,
+                              │                 toolchanger/*.cfg, manifest.json
+                              └──► runtime (M2): ooze controls, calibration state, extra
 ```
+
+## Generated bundle
+
+`yudx-next generate` checks the spec and the hardware catalog first. It writes
+the bundle in memory, adds `manifest.json` with SHA-256 hashes, findings,
+computed extrusion limits and the required board IDs, then writes the files.
+No partial bundle is written when validation fails.
+
+- `printer.cfg`: mainboard MCU, steppers, TMC2209 UART, bed, QGL, Y-first
+  `[homing_override]`, G32/PARK and includes.
+- `essential_macros.cfg`: bed mesh bounds from the probe offsets and bed size,
+  plus input-shaper starter comments.
+- `toolchanger/00_config.cfg`: Hydra and Tool-Lite MCUs, toolchanger variables
+  from the spec, fans, Omron probe, dock LEDs and heater verification.
+- `toolchanger/tool_0.cfg`..`tool_7.cfg`: per-tool heater, thermistor, dock fan,
+  `_VARS_Tn` and `Tn`; T0 carries the shared extruder stepper pins.
+- `toolchanger/01_core.cfg`..`08_compat.cfg`: shared runtime macros ported from
+  CNCTrix/yudx-klipper (GPL-3.0-or-later).
+- `manifest.json`: provenance, spec snapshot, hardware labels, hashes,
+  placeholders and findings.
 
 ## How the provided resources fit
 

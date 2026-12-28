@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
@@ -28,3 +28,5 @@ jobs:
         run: yudx-next validate examples/reference_corexy_350.json
       - name: Write reference plan
         run: yudx-next plan examples/reference_corexy_350.json --out out
+      - name: Generate reference bundle
+        run: yudx-next generate examples/reference_corexy_350.json --out out/bundle

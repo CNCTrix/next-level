@@ -7,6 +7,7 @@ import json
 import sys
 
 from . import __version__
+from .generate import GenerateError, write_bundle
 from .plan import build_plan, write_plan
 from .rules import has_errors, validate
 from .spec import SpecError, load_spec
@@ -50,10 +51,32 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 1 if plan["status"] == "blocked" else 0
 
 
+def cmd_generate(args: argparse.Namespace) -> int:
+    spec = _load(args.spec)
+    if spec is None:
+        return 2
+    try:
+        paths, manifest = write_bundle(spec, args.out)
+    except GenerateError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Wrote {len(paths)} files to {args.out}")
+    for path in paths:
+        print(f"  {path}")
+    for item in manifest["findings"]:
+        if item["severity"] == "warning":
+            print(f"WARNING [{item['code']}] {item['message']}")
+    if manifest["placeholders"]:
+        print("User input still required:")
+        for item in manifest["placeholders"]:
+            print(f"  {item['token']}: {item['what']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="yudx-next",
-        description="Validate and plan YUDX toolchanger builds.",
+        description="Validate, plan and generate YUDX toolchanger builds.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -68,6 +91,13 @@ def build_parser() -> argparse.ArgumentParser:
     plan_parser.add_argument("--out", default="out")
     plan_parser.add_argument("--json", action="store_true")
     plan_parser.set_defaults(func=cmd_plan)
+
+    generate_parser = sub.add_parser(
+        "generate", help="write a Klipper config bundle from a build spec"
+    )
+    generate_parser.add_argument("spec")
+    generate_parser.add_argument("--out", default="out/bundle")
+    generate_parser.set_defaults(func=cmd_generate)
     return parser
 
 
