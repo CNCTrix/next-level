@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Compile sources
+        run: python -m compileall src
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate reference spec
+        run: yudx-next validate examples/reference_corexy_350.json
+      - name: Write reference plan
+        run: yudx-next plan examples/reference_corexy_350.json --out out

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "name": "reference-corexy-350",
+  "notes": "Reference YUDX build for the Next Level platform. Values follow the current CNCTrix packages and BBox-Launchpad YUDX guidance.",
+  "printer": {
+    "family": "yudx_corexy",
+    "kinematics": "corexy",
+    "bed": { "x": 350, "y": 350, "z": 330 },
+    "max_velocity": 300,
+    "max_accel": 3000,
+    "dock_side": "max_y",
+    "y_homing": "min",
+    "homing": "y_first"
+  },
+  "boards": {
+    "mainboard": "octopus_v1_1",
+    "heater_board": "pulsar3d_hydra",
+    "carriage": "fly_tool_lite_can"
+  },
+  "tools": {
+    "count": 8,
+    "nozzle_diameter": 0.4,
+    "filament_diameter": 1.75,
+    "max_extrude_cross_section": 5.0,
+    "max_temp": 270,
+    "min_extrude_temp": 0,
+    "retract_during_dock": 8,
+    "dock_safe_y": -28,
+    "dock_dodge_y": -13
+  },
+  "docks": {
+    "x_locs": [20, 60, 100, 140, 180, 220, 260, 300],
+    "y": 340,
+    "pitch_x": 40
+  },
+  "probe": {
+    "type": "omron_d2f01"
+  },
+  "runtime": "next"
+}
