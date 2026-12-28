@@ -26,4 +26,4 @@ yudx-next = "yudx_next.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-yudx_next = ["templates/toolchanger/*.cfg"]
+yudx_next = ["templates/toolchanger/*.cfg", "data/*.json"]

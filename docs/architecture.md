@@ -26,7 +26,7 @@ reaches parity.
 | Core | `src/yudx_next/spec.py` | Typed build spec and JSON parsing |
 | Rules | `src/yudx_next/rules.py` | Validation and safety calculations |
 | Plan | `src/yudx_next/plan.py` | Deterministic plan and build sheet |
-| Catalog | `src/yudx_next/catalog.py` | Verified board, carriage and probe pin data |
+| Catalog | `src/yudx_next/catalog.py` + `data/*.json` | Verified mainboard, heater-board, carriage and probe data with firmware/flashing notes |
 | Generator | `src/yudx_next/generate.py` + `templates/` | Klipper configs, manifest, wiring and BOM |
 | CLI | `src/yudx_next/cli.py` | `yudx-next validate` / `plan` / `generate` |
 | Runtime | `src/yudx_next/templates/toolchanger/` | Ported YUDX macros; optional Klipper extra later |
@@ -55,14 +55,15 @@ No partial bundle is written when validation fails.
   `[homing_override]`, G32/PARK and includes.
 - `essential_macros.cfg`: bed mesh bounds from the probe offsets and bed size,
   plus input-shaper starter comments.
-- `toolchanger/00_config.cfg`: Hydra and Tool-Lite MCUs, toolchanger variables
-  from the spec, fans, Omron probe, dock LEDs and heater verification.
+- `toolchanger/00_config.cfg`: mainboard, heater-board (Hydra or four Micro 4)
+  and Tool-Lite MCUs, toolchanger variables from the spec, fans, the selected
+  probe section (Omron, Cartographer or Beacon), dock LEDs and heater verification.
 - `toolchanger/tool_0.cfg`..`tool_7.cfg`: per-tool heater, thermistor, dock fan,
   `_VARS_Tn` and `Tn`; T0 carries the shared extruder stepper pins.
 - `toolchanger/01_core.cfg`..`08_compat.cfg`: shared runtime macros ported from
   CNCTrix/yudx-klipper (GPL-3.0-or-later).
-- `manifest.json`: provenance, spec snapshot, hardware labels, hashes,
-  placeholders and findings.
+- `manifest.json`: provenance, spec snapshot, hardware labels, firmware/flash
+  data, hashes, placeholders and findings.
 
 ## How the provided resources fit
 

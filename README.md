@@ -5,10 +5,15 @@ system. It brings the machine configuration, toolchanger runtime, calibration,
 build documentation and web UI into one place. The existing repositories stay
 the reference for proven behaviour until this repository reaches parity.
 
-**Status:** M0 foundation plus the first M1 generator. `yudx-next validate`,
-`plan` and `generate` work. The generated reference bundle loads and runs in the
-Klipper batch test harness. Wiring/BOM output, the wider board catalog, the web
-UI and runtime extensions come next (see [docs/roadmap.md](docs/roadmap.md)).
+**Status:** M0 foundation plus the M1 generator and hardware catalog.
+`yudx-next validate`, `plan`, `generate` and `catalog` work. The catalog covers
+all 19 mainboards from `CNCTrix/yudx-klipper-config-gen`, the Pulsar3D Hydra
+and 4 x Mellow Fly Micro 4 V1.0 heater boards, the Mellow Fly Tool-Lite CAN
+carriage, the Omron D2F-01 switch, and all Cartographer (V1-V4, USB/CAN) and
+Beacon (RevD/RevH, USB) probes, with firmware and flashing notes. The generated
+reference bundle loads and runs in the Klipper batch test harness. Wiring/BOM
+output, the web UI and runtime extensions come next (see
+[docs/roadmap.md](docs/roadmap.md)).
 
 ## What works today
 
@@ -20,19 +25,31 @@ UI and runtime extensions come next (see [docs/roadmap.md](docs/roadmap.md)).
   `min_extrude_temp` mistakes, wrong tool/dock counts and unknown probes.
 - **Planner**: writes `build-plan.json` and `BUILD_SHEET.md` with the computed
   extrusion limit and findings.
-- **Generator** (`src/yudx_next/generate.py`): turns the reference spec into a
-  complete Klipper config bundle:
-  - `printer.cfg` — Octopus V1.1 motion, bed, QGL, Y-first homing override,
+- **Hardware catalog** (`src/yudx_next/catalog.py`, `data/*.json`):
+  - 19 mainboards copied from `CNCTrix/yudx-klipper-config-gen`, each with pin
+    map, firmware options (MCU, bootloader, clock) and flashing notes.
+  - Heater boards: Pulsar3D Hydra (one USB board, 8 tool rows) and 4 x Mellow
+    Fly Micro 4 V1.0 (four USB boards, two tool rows each, 4 chained RGBW LEDs).
+  - Carriage: Mellow Fly Tool-Lite CAN (CAN only; Type-C port is for flashing).
+  - Probes: Omron D2F-01 switch; Cartographer V1 (USB, archived), V2/V3/V4
+    (USB and CAN variants), Beacon RevD/RevH (USB only).
+  - CAN adapters from `yudx-klipper-config-gen` and probe firmware update notes.
+  - `yudx-next catalog [--json]` lists every board, probe and flashing note.
+- **Generator** (`src/yudx_next/generate.py`): turns a valid spec into a
+  complete Klipper config bundle for any catalog mainboard, the Hydra or four
+  Micro 4 heater boards, the Tool-Lite CAN carriage and an Omron, Cartographer
+  or Beacon probe:
+  - `printer.cfg` — mainboard motion and bed pins, QGL, Y-first homing override,
     G32/PARK and the includes.
   - `essential_macros.cfg` — `[bed_mesh]` and input-shaper starter notes.
-  - `toolchanger/00_config.cfg` — MCUs, fans, Omron probe, dock LEDs and the
-    toolchanger settings from the spec.
+  - `toolchanger/00_config.cfg` — mainboard, heater-board and carriage MCUs,
+    fans, probe section, dock LEDs and the toolchanger settings from the spec.
   - `toolchanger/tool_0.cfg`..`tool_7.cfg` — shared extruder, 8 heaters,
     `max_extrude_cross_section`, `min_extrude_temp: 0`, dock fans and `Tn`.
   - `toolchanger/01_core.cfg`..`08_compat.cfg` — the proven YUDX macros ported
-    from CNCTrix/yudx-klipper.
-  - `manifest.json` — file hashes, findings, computed limits, hardware labels
-    and the three board ID placeholders the builder must replace.
+    from CNCTrix/yudx-klipper; the Micro 4 copy sets the 400 W scheduler.
+  - `manifest.json` — file hashes, findings, computed limits, hardware labels,
+    firmware/flash data and the board ID placeholders the builder must replace.
 - **Virtual Klippy tests** for BBox-Launchpad (`tests/bbox_klippy/`) and for a
   generated bundle (`tests/bundle_klippy/`).
 
@@ -41,6 +58,7 @@ UI and runtime extensions come next (see [docs/roadmap.md](docs/roadmap.md)).
 ```bash
 python -m pip install -e .
 yudx-next validate examples/reference_corexy_350.json
+yudx-next catalog
 yudx-next plan examples/reference_corexy_350.json --out out/reference
 yudx-next generate examples/reference_corexy_350.json --out out/reference-bundle
 python -m unittest discover -s tests -v
@@ -61,12 +79,18 @@ dock calibration, dry dock move and T1/T0/T7 tool changes.
 
 ## Generated bundle limits
 
-- M1 supports the reference build hardware only: Octopus V1.1 mainboard,
-  Pulsar3D Hydra heater board, Fly Tool-Lite CAN carriage, Omron D2F-01 probe,
-  8 tools and `corexy` kinematics. Other specs stop with a clear error.
-- The bundle keeps three placeholders: `__MAINBOARD_USB_ID__`,
-  `__HYDRA_USB_ID__` and `__TOOLHEAD_CAN_UUID__`. Fill them with
+- The generator supports `corexy` and 8 tools. It accepts every catalog
+  mainboard, the Hydra or 4 x Micro 4 heater board, the Fly Tool-Lite CAN
+  carriage, and the Omron D2F-01, supported Cartographer (V2-V4) and Beacon
+  (RevD/RevH) probes. Cartographer V1 is listed as not supported. Other
+  kinematics, runtimes or tool counts stop with a clear error.
+- The bundle keeps one placeholder per board ID the build needs: the mainboard,
+  each heater board (Hydra or four Micro 4), the Tool-Lite CAN UUID, and the
+  Cartographer or Beacon ID when fitted. Fill them with
   `ls /dev/serial/by-id/` and `scripts/canbus_query.py`.
+- Cartographer and Beacon need their host plugins (`cartographer3d-plugin`,
+  `beacon_klipper`). Mainline Klipper cannot load those probe sections, so the
+  virtual Klippy batch test covers the Omron reference build only.
 - Set the bed thermistor type and tune PID values before heating.
 - Park the tool (`T-1`) before Z homing, QGL or bed mesh: the Omron switch sits
   above the nozzle.

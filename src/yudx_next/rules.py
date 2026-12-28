@@ -10,6 +10,7 @@ import math
 from dataclasses import asdict, dataclass
 from typing import Literal
 
+from .catalog import PROBES, resolve_probe
 from .spec import BuildSpec
 
 Severity = Literal["error", "warning"]
@@ -27,7 +28,6 @@ class Finding:
 
 FILAMENT_AREA_MM2 = math.pi * (1.75 / 2.0) ** 2
 BBOX_YUDX_MAX_RETRACT_MM = 12.0
-YUDX_PROBES = {"omron_d2f01", "cartographer_v4"}
 DOCK_SIDES = {"min_y", "max_y"}
 Y_HOMING_SIDES = {"min", "max"}
 HOMING_MODES = {"y_first"}
@@ -89,8 +89,11 @@ def validate(spec: BuildSpec) -> list[Finding]:
         error("homing.y_direction", f"y_homing must be one of {sorted(Y_HOMING_SIDES)}")
     if p.homing not in HOMING_MODES:
         error("homing.order", "YUDX needs Y to home before X; set printer.homing to 'y_first'")
-    if spec.probe.type not in YUDX_PROBES:
-        error("probe.type", f"probe '{spec.probe.type}' is not one of {sorted(YUDX_PROBES)}")
+    probe = resolve_probe(spec.probe.type)
+    if probe is None:
+        error("probe.type", f"probe '{spec.probe.type}' is not one of {sorted(PROBES)}")
+    elif not probe.supported:
+        error("probe.type", f"probe '{spec.probe.type}' is not supported: {probe.reason}")
 
     # G28 homes X first unless an override changes it; any tool in a dock row can be hit.
     if p.dock_side == "max_y" and p.y_homing == "max":

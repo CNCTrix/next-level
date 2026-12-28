@@ -18,16 +18,9 @@ import shutil
 import sys
 from pathlib import Path
 
-REPLACEMENTS = (
-    ("serial: /dev/serial/by-id/__MAINBOARD_USB_ID__", "serial: /dev/null"),
-    ("serial: /dev/serial/by-id/__HYDRA_USB_ID__", "serial: /dev/null"),
-    ("canbus_uuid: __TOOLHEAD_CAN_UUID__", "serial: /dev/null"),
-)
-
-
 def test_copy(text: str, scratch: Path) -> str:
-    for old, new in REPLACEMENTS:
-        text = text.replace(old, new)
+    text = re.sub(r"serial: /dev/serial/by-id/__[A-Z0-9_]+__", "serial: /dev/null", text)
+    text = re.sub(r"canbus_uuid: __[A-Z0-9_]+__", "serial: /dev/null", text)
     text = text.replace("~/printer_data/config/variables.cfg", str(scratch / "variables.cfg"))
     text = text.replace("~/printer_data/gcodes", "/tmp")
     # The batch harness never advances the clock, so delayed gcode never fires.

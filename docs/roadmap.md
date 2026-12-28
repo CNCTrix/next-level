@@ -17,9 +17,10 @@ Last updated: 2026-12-28.
 - [x] Extruder/tool files (`tool_0.cfg`..`tool_7.cfg`) and toolchanger
       includes with the YUDX values
 - [ ] Wiring and BOM generation merged from the machine and toolchanger sides
-- [ ] Board catalog, probe catalog and validation reasons in one data set
-      (reference boards, Hydra and Omron are in `catalog.py`; more boards and
-      Cartographer V4 are pending)
+- [x] Board, carriage and probe catalog with firmware/flashing data in one
+      data set: 19 mainboards from yudx-klipper-config-gen, Hydra and 4 x Mellow
+      Micro 4 V1.0 heater boards, Tool-Lite CAN, Omron, Cartographer V1-V4
+      (USB/CAN) and Beacon RevD/RevH (USB), plus CAN adapters
 - [x] `yudx-next generate` writes a complete bundle with manifest
 - [ ] Klippy batch test runs the generated bundle in CI (virtual MCU)
       (local WSL run passes with `tools/run_bundle_klippy_test.sh`; CI job next)
@@ -29,8 +30,9 @@ Last updated: 2026-12-28.
 - [ ] Migrate the proven `yudx-klipper` macros into the runtime package
       (the M1 bundle already carries the shared `01_core.cfg`..`08_compat.cfg`
       macros as package templates)
-- [ ] Keep Y-first homing, cold latch moves and Omron guards; add Cartographer
-      V4 and eddy-probe planning
+- [ ] Keep Y-first homing, cold latch moves and Omron guards; add eddy-probe
+      runtime planning and calibration guards (Cartographer V2-V4 and Beacon
+      RevD/RevH config generation is in M1)
 - [ ] Add BBox YUDX ooze controls (`unretract_during_dock_delta`,
       `unretract_over_nozzle_stop`) in our own runtime
 - [ ] Machine-readable calibration state and guided checks
@@ -55,5 +57,6 @@ Last updated: 2026-12-28.
 - Runtime form: pure macro package first, optional Python extension later.
 - Web UI technology: static HTML/CSS/JS with Pyodide for parity with the
   current browser wizard, or a compiled frontend if the UI grows.
-- Probe strategy: Omron D2F-01 default; Cartographer V4 as a planned option.
+- Probe strategy: Omron D2F-01 default; Cartographer V2-V4 (USB/CAN) and
+  Beacon RevD/RevH (USB) are catalog options; V1 is archived.
 - How long the old CNCTrix repositories stay maintained after parity.

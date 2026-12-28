@@ -20,20 +20,23 @@ Current state only. History is in git.
   `max_extrude_cross_section` calculation.
 - `yudx-next validate` and `yudx-next plan` write `build-plan.json` and
   `BUILD_SHEET.md` (`src/yudx_next/plan.py`, `cli.py`).
-- Hardware catalog `src/yudx_next/catalog.py`: Octopus V1.1, Pulsar3D Hydra
-  (8 heater/thermistor/fan rows, 8 dock LEDs), Fly Tool-Lite CAN carriage and
-  Omron D2F-01 probe. Unsupported boards, probes and counts are refused with
-  a clear reason.
-- `yudx-next generate` (`src/yudx_next/generate.py`) writes a complete bundle:
-  `printer.cfg`, `essential_macros.cfg`, `toolchanger/00_config.cfg`,
-  `toolchanger/tool_0..7.cfg`, shared macros `01_core.cfg`..`08_compat.cfg`
-  (ported from CNCTrix/yudx-klipper) and `manifest.json` with file hashes,
-  findings, computed limits and the three board ID placeholders.
+- Hardware catalog `src/yudx_next/catalog.py` + `data/*.json`: all 19
+  mainboards from CNCTrix/yudx-klipper-config-gen (pins, firmware options,
+  CAN notes), Pulsar3D Hydra and 4 x Mellow Fly Micro 4 V1.0 heater boards,
+  Fly Tool-Lite CAN carriage, Omron D2F-01, Cartographer V1 (archived) and
+  V2/V3/V4 USB/CAN variants, Beacon RevD/RevH (USB), CAN adapters, and
+  firmware/flash notes. `yudx-next catalog [--json]` lists them all.
+- `yudx-next generate` (`src/yudx_next/generate.py`) writes a complete bundle
+  for any catalog mainboard, Hydra or Micro 4 heater boards, Tool-Lite CAN and
+  an Omron, Cartographer or Beacon probe: `printer.cfg`, `essential_macros.cfg`,
+  `toolchanger/00_config.cfg`, `toolchanger/tool_0..7.cfg`, shared macros
+  `01_core.cfg`..`08_compat.cfg` and `manifest.json` with hashes, findings,
+  computed limits, firmware/flash data and board ID placeholders.
 - Generated reference config values: `max_extrude_cross_section: 5`,
   `min_extrude_temp: 0`, `max_temp: 270`, Y homes at min (`position_endstop: 0`),
   `[homing_override]` homes Y then X then Z, docks at Y=340 with 28 mm
   clearance and Y+ push, Omron on `^toolhead:gpio22`.
-- Unit tests: 47 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
+- Unit tests: 60 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
 - Generated reference bundle passes the WSL Klippy batch test:
   `tools/run_bundle_klippy_test.sh` -> `All 1 test cases passed`, rc=0.
   The test loads the three MCUs with dictionaries, runs the config check,
@@ -42,9 +45,10 @@ Current state only. History is in git.
 
 ## Verified limits
 
-- M1 covers the reference hardware and 8 tools only. Wiring/BOM output and the
-  wider board catalog are not built yet. CI does not run the Klippy batch test
-  yet (local WSL only).
+- The generator covers corexy and 8 tools. Cartographer and Beacon configs
+  need their third-party host plugins and are not loaded in the mainline
+  Klippy batch test (Omron reference only). Wiring/BOM output is not built yet.
+  CI does not run the Klippy batch test yet (local WSL only).
 - Nothing has run on physical hardware.
 - Klipper default `max_extrude_cross_section` is 0.64 mm² for a 0.4 mm nozzle;
   BBox YUDX retract of 8 mm over the 15 mm approach needs 1.283 mm² and the
@@ -53,6 +57,6 @@ Current state only. History is in git.
 
 ## Exact next step
 
-Finish M1 in `docs/roadmap.md`: add wiring/BOM generation and expand the board
-catalog, then add the generated-bundle Klippy test to CI. After that start M2
-(BBox YUDX ooze controls and calibration state in our own runtime).
+Finish M1 in `docs/roadmap.md`: add wiring/BOM generation, then add the
+generated-bundle Klippy test to CI. After that start M2 (BBox YUDX ooze
+controls and calibration state in our own runtime).

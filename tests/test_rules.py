@@ -121,6 +121,25 @@ class RuleTests(unittest.TestCase):
         data["probe"]["type"] = "bltouch"
         self.assertIn("probe.type", codes(validate(spec_from_dict(data))))
 
+    def test_archived_cartographer_v1_fails(self):
+        data = reference_data()
+        data["probe"]["type"] = "cartographer_v1"
+        findings = validate(spec_from_dict(data))
+        item = next(f for f in findings if f.code == "probe.type")
+        self.assertIn("archived", item.message)
+
+    def test_catalog_probe_versions_validate(self):
+        for probe_id in (
+            "omron_d2f01", "cartographer_v2_usb", "cartographer_v2_can",
+            "cartographer_v3_usb", "cartographer_v3_can", "cartographer_v4_usb",
+            "cartographer_v4_can", "beacon_revd", "beacon_revh",
+        ):
+            data = reference_data()
+            data["probe"]["type"] = probe_id
+            self.assertEqual(
+                [f for f in validate(spec_from_dict(data)) if f.severity == "error"], [], probe_id
+            )
+
     def test_unknown_runtime_fails(self):
         data = reference_data()
         data["runtime"] = "marlin"

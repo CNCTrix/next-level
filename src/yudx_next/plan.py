@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .catalog import HEATER_BOARDS, MAINBOARDS, PROBES, resolve_probe
 from .rules import (
     Finding,
     effective_max_cross_section,
@@ -49,6 +50,62 @@ def _finding_lines(findings: list[Finding]) -> list[str]:
     return lines
 
 
+def _hardware_lines(spec: BuildSpec) -> list[str]:
+    lines = ["## Hardware and firmware (flashing)", ""]
+    board = MAINBOARDS.get(spec.boards.mainboard)
+    if board is None:
+        lines.append(f"- Mainboard: `{spec.boards.mainboard}` (not in the catalog)")
+    else:
+        can = "yes" if board.can is True else "no" if board.can is False else "unknown (verify)"
+        lines.append(f"- Mainboard: {board.label} (`{board.id}`), native CAN: {can}")
+        if board.can_note:
+            lines.append(f"  - CAN note: {board.can_note}")
+        for item in board.firmware:
+            lines.append(
+                f"  - Firmware: {item.label}; interface {item.interface}; flash: {item.flash}"
+            )
+    heater = HEATER_BOARDS.get(spec.boards.heater_board)
+    if heater is None:
+        lines.append(f"- Heater board: `{spec.boards.heater_board}` (not in the catalog)")
+    else:
+        lines.append(f"- Heater board: {heater.label} (`{heater.id}`)")
+        for item in heater.firmware:
+            lines.append(
+                f"  - Firmware: {item.label}; interface {item.interface}; flash: {item.flash}"
+            )
+    from .catalog import CARRIAGES
+
+    carriage = CARRIAGES.get(spec.boards.carriage)
+    if carriage is None:
+        lines.append(f"- Carriage: `{spec.boards.carriage}` (not in the catalog)")
+    else:
+        lines.append(
+            f"- Carriage: {carriage.label} (`{carriage.id}`), interfaces: "
+            f"{', '.join(carriage.interfaces)}"
+        )
+        for item in carriage.firmware:
+            lines.append(
+                f"  - Firmware: {item.label}; interface {item.interface}; flash: {item.flash}"
+            )
+    probe = resolve_probe(spec.probe.type)
+    if probe is None:
+        lines.append(
+            f"- Probe: `{spec.probe.type}` (not in the catalog: {sorted(PROBES)})"
+        )
+    else:
+        lines.append(
+            f"- Probe: {probe.label} (`{probe.id}`), connection: {probe.connection}"
+        )
+        if probe.plugin:
+            lines.append(f"  - Host plugin: {probe.plugin}")
+        if probe.firmware_update:
+            lines.append(f"  - Probe firmware: {probe.firmware_update}")
+        if not probe.supported:
+            lines.append(f"  - Not supported: {probe.reason}")
+    lines.append("")
+    return lines
+
+
 def render_build_sheet(spec: BuildSpec) -> str:
     findings = validate(spec)
     plan = build_plan(spec)
@@ -69,6 +126,7 @@ def render_build_sheet(spec: BuildSpec) -> str:
         f"- Probe: `{spec.probe.type}`",
         f"- Runtime: `{spec.runtime}`",
         "",
+        *_hardware_lines(spec),
         "## Toolchanger",
         "",
         f"- Tools: {spec.tools.count} ({tools})",

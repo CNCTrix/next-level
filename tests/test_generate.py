@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from yudx_next.cli import main  # noqa: E402
-from yudx_next.catalog import HEATER_BOARDS  # noqa: E402
+from yudx_next.catalog import HEATER_BOARDS, MAINBOARDS  # noqa: E402
 from yudx_next.generate import (  # noqa: E402
     GenerateError,
     PLACEHOLDERS,
@@ -155,10 +155,10 @@ class GenerateTests(unittest.TestCase):
 
     def test_unsupported_probe_and_tool_count_raise(self):
         data = reference_data()
-        data["probe"]["type"] = "cartographer_v4"
+        data["probe"]["type"] = "cartographer_v1"
         with self.assertRaises(GenerateError) as ctx:
             generate_bundle(spec_from_dict(data))
-        self.assertIn("planned for M2", str(ctx.exception))
+        self.assertIn("archived", str(ctx.exception))
 
         data = reference_data()
         data["tools"]["count"] = 4
@@ -166,6 +166,90 @@ class GenerateTests(unittest.TestCase):
         with self.assertRaises(GenerateError) as ctx:
             generate_bundle(spec_from_dict(data))
         self.assertIn("8-tool", str(ctx.exception))
+
+    def test_micro4_heater_board_bundle(self):
+        data = reference_data()
+        data["boards"]["heater_board"] = "mellow_micro4_x4"
+        files = generate_bundle(spec_from_dict(data))
+        config = files["toolchanger/00_config.cfg"]
+        for name in ("HOTEND_1_2", "HOTEND_3_4", "HOTEND_5_6", "HOTEND_7_8"):
+            self.assertIn(f"[mcu {name}]", config)
+            self.assertIn(f"serial: /dev/serial/by-id/__{name}_USB_ID__", config)
+        self.assertNotIn("[mcu Hydra]", config)
+        self.assertNotIn("controller_fan hydra_fan", config)
+        self.assertNotIn("neopixel dock_led_t0", config)
+        self.assertIn("[neopixel dock_led_1_2]", config)
+        self.assertIn("pin: HOTEND_1_2:gpio11", config)
+        self.assertIn("color_order: GRBW", config)
+        self.assertIn("chain_count: 2", config)
+        self.assertIn("initial_WHITE: 0", config)
+        self.assertIn("variable_led_layout:              'two_in_series'", config)
+        self.assertIn("variable_led_white:               True", config)
+        self.assertIn("variable_max_ramping: 8", files["toolchanger/02_setup.cfg"])
+        self.assertIn("variable_max_watts: 400", files["toolchanger/02_setup.cfg"])
+        self.assertIn("variable_hard_watts: 420", files["toolchanger/02_setup.cfg"])
+        pins = [
+            ("HOTEND_1_2", "gpio20", "gpio28", "gpio16"),
+            ("HOTEND_1_2", "gpio21", "gpio29", "gpio17"),
+            ("HOTEND_3_4", "gpio20", "gpio28", "gpio16"),
+            ("HOTEND_3_4", "gpio21", "gpio29", "gpio17"),
+            ("HOTEND_5_6", "gpio20", "gpio28", "gpio16"),
+            ("HOTEND_5_6", "gpio21", "gpio29", "gpio17"),
+            ("HOTEND_7_8", "gpio20", "gpio28", "gpio16"),
+            ("HOTEND_7_8", "gpio21", "gpio29", "gpio17"),
+        ]
+        for index, (board, heater, sensor, fan) in enumerate(pins):
+            tool = files[f"toolchanger/tool_{index}.cfg"]
+            self.assertIn(f"heater_pin: {board}:{heater}", tool)
+            self.assertIn(f"sensor_pin: {board}:{sensor}", tool)
+            self.assertIn(f"pin: {board}:{fan}", tool)
+        manifest = json.loads(files["manifest.json"])
+        tokens = {item["token"] for item in manifest["placeholders"]}
+        self.assertIn("__HOTEND_7_8_USB_ID__", tokens)
+        self.assertNotIn("__HYDRA_USB_ID__", tokens)
+
+    def test_every_catalog_mainboard_generates_pins(self):
+        for board_id, board in MAINBOARDS.items():
+            data = reference_data()
+            data["boards"]["mainboard"] = board_id
+            files = generate_bundle(spec_from_dict(data))
+            printer = files["printer.cfg"]
+            self.assertIn(f"step_pin: {board.x.step_pin}", printer, board_id)
+            self.assertIn(f"endstop_pin: {board.x.endstop_pin}", printer, board_id)
+            self.assertIn(f"heater_pin: {board.bed_heater_pin}", printer, board_id)
+            self.assertIn(f"sensor_pin: {board.bed_sensor_pin}", printer, board_id)
+            manifest = json.loads(files["manifest.json"])
+            self.assertEqual(manifest["hardware"]["mainboard"]["id"], board_id)
+            self.assertTrue(manifest["hardware"]["mainboard"]["firmware"])
+
+    def test_cartographer_and_beacon_bundles(self):
+        cases = {
+            "cartographer_v4_can": ("canbus_uuid: __CARTOGRAPHER_CAN_UUID__", "[cartographer]"),
+            "cartographer_v4_usb": ("serial: /dev/serial/by-id/__CARTOGRAPHER_USB_ID__", "[cartographer]"),
+            "beacon_revh": ("serial: /dev/serial/by-id/__BEACON_USB_ID__", "[beacon]"),
+            "beacon_revd": ("serial: /dev/serial/by-id/__BEACON_USB_ID__", "[beacon]"),
+        }
+        for probe_id, (line, section) in cases.items():
+            data = reference_data()
+            data["probe"]["type"] = probe_id
+            files = generate_bundle(spec_from_dict(data))
+            config = files["toolchanger/00_config.cfg"]
+            self.assertIn(section, config, probe_id)
+            self.assertIn(line, config, probe_id)
+            self.assertNotIn("[probe]", config, probe_id)
+            self.assertIn("homing_retract_dist: 0", files["printer.cfg"], probe_id)
+            manifest = json.loads(files["manifest.json"])
+            tokens = {item["token"] for item in manifest["placeholders"]}
+            if probe_id.startswith("cartographer"):
+                expected = (
+                    "__CARTOGRAPHER_CAN_UUID__"
+                    if probe_id.endswith("can")
+                    else "__CARTOGRAPHER_USB_ID__"
+                )
+                self.assertIn(expected, tokens)
+            else:
+                self.assertIn("__BEACON_USB_ID__", tokens)
+            self.assertTrue(manifest["hardware"]["probe"]["plugin"])
 
     def test_cli_generate_writes_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
