@@ -1,0 +1,31 @@
+# Klippy batch test for BBox-Launchpad on a virtual YUDX CoreXY printer.
+# Run with tools/run_bbox_klippy_test.sh.
+# The first dictionary is the default [mcu] (STM32F103).
+
+DICTIONARY stm32f103.dict
+CONFIG printer.cfg
+
+# Mark the machine homed without moving.
+SET_KINEMATIC_POSITION X=0 Y=0 Z=0
+
+# Status and config checks.
+BT_STATS
+BT_CHECK_CONFIG
+
+# Slicer-style temperature commands (S0 so no simulated heater wait).
+M104 S0 T0
+M104 S0 T1
+M109 S0
+TURN_OFF_HEATERS
+
+# Tool changes through all three paths: BT_CHANGE_TOOL, T<n>, BT_TEST_TOOL.
+BT_CHANGE_TOOL TOOL=0
+BT_CHANGE_TOOL TOOL=1
+T2
+BT_CHANGE_TOOL TOOL=-1
+BT_TEST_TOOL TOOL=3 COUNT=1
+BT_UNLOAD_TOOL
+
+# Settings export (writes under config dir) and stats.
+BT_EXPORT_SETTINGS
+BT_STATS

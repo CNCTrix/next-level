@@ -38,8 +38,9 @@ Related reading:
   probe values in `yudx-klipper`, `yudx-klipper-config-gen` and BBox-Launchpad.
 - [Calibration comparison](docs/calibration-comparison.md) — calibration flows
   and tips in the same projects, plus StealthChanger tools.
-- [BBox-Launchpad WSL test](docs/bbox-launchpad-wsl-test.md) — what the
-  installer and files do in the WSL2 Ubuntu Klipper host.
+- [BBox-Launchpad WSL test](docs/bbox-launchpad-wsl-test.md) — installer test,
+  and Klippy batch test of the configs and Python extras on a virtual YUDX
+  printer with 8 tools (what loads and what fails).
 - [Directions and open questions](docs/ideas.md) — Cartographer V4 housing,
   Axiscope camera alignment, and how to use BBox-Launchpad.
 
