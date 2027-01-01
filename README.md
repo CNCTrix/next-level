@@ -11,7 +11,8 @@ all 19 mainboards from `CNCTrix/yudx-klipper-config-gen`, the Pulsar3D Hydra
 and 4 x Mellow Fly Micro 4 V1.0 heater boards, the Mellow Fly Tool-Lite CAN
 carriage, the Omron D2F-01 switch, and all Cartographer (V1-V4, USB/CAN) and
 Beacon (RevD/RevH, USB) probes, with firmware and flashing notes. The generated
-reference bundle loads and runs in the Klipper batch test harness. Wiring/BOM
+reference and Micro 4 bundles load and run in the Klipper batch test harness,
+locally in WSL and in CI. Wiring/BOM
 output, the web UI and runtime extensions come next (see
 [docs/roadmap.md](docs/roadmap.md)).
 
@@ -51,8 +52,9 @@ output, the web UI and runtime extensions come next (see
     (`max_ramping 4`, 200 W soft, 220 W hard, for the 360 W / 15 A supply).
   - `manifest.json` — file hashes, findings, computed limits, hardware labels,
     firmware/flash data and the board ID placeholders the builder must replace.
-- **Virtual Klippy tests** for BBox-Launchpad (`tests/bbox_klippy/`) and for a
-  generated bundle (`tests/bundle_klippy/`).
+- **Virtual Klippy tests** for BBox-Launchpad (`tests/bbox_klippy/`) and for
+  generated bundles (`tests/bundle_klippy/`): the Hydra reference build and the
+  four-Micro-4 build. CI runs both in the `klippy` job.
 
 ## Quick start
 
@@ -67,16 +69,24 @@ python -m unittest discover -s tests -v
 
 Without installing, run `PYTHONPATH=src python -m yudx_next validate ...`.
 
-To load the generated bundle in the WSL Klippy batch harness:
+To load a generated bundle in the WSL Klippy batch harness:
 
 ```bash
 wsl.exe -d Ubuntu-24.04 -- bash -lc \
   'bash /mnt/g/Projects/next-level/tools/run_bundle_klippy_test.sh'
+wsl.exe -d Ubuntu-24.04 -- bash -lc \
+  'bash /mnt/g/Projects/next-level/tools/run_bundle_klippy_test.sh \
+  "$HOME/klipper" "/mnt/g/Projects/yudx-klipper/Virtual Testing/dict" \
+  /mnt/g/Projects/next-level/examples/micro4_corexy_350.json \
+  /mnt/g/Projects/next-level/tests/bundle_klippy/micro4.test'
 ```
 
-The runner writes a scratch copy under `/tmp/next_bundle_test`, replaces the
-board IDs with `/dev/null` and data dictionaries, then runs the config check,
-dock calibration, dry dock move and T1/T0/T7 tool changes.
+The runner takes optional arguments for the Klipper folder, dictionary folder,
+build spec and test file. It writes a scratch copy under `/tmp/next_bundle_test`
+(reference) or `/tmp/next_bundle_test_<spec>` (other specs), replaces the board
+IDs with `/dev/null` and data dictionaries, then runs the config check, dock
+calibration, dry dock move and T1/T0/T7 tool changes. The CI `klippy` job runs
+the same script for both the Hydra reference spec and the Micro 4 spec.
 
 ## Generated bundle limits
 
@@ -104,7 +114,7 @@ dock calibration, dry dock move and T1/T0/T7 tool changes.
 |---|---|
 | `src/yudx_next/` | Core package: `spec.py`, `rules.py`, `plan.py`, `catalog.py`, `generate.py`, `cli.py` |
 | `src/yudx_next/templates/` | Shared toolchanger macros ported from CNCTrix/yudx-klipper |
-| `examples/` | Reference build spec |
+| `examples/` | Reference build spec (Hydra) and Micro 4 build spec |
 | `tests/` | Unit tests plus the `bbox_klippy` and `bundle_klippy` fixtures |
 | `tools/` | BBox template checker and Klippy batch runners |
 | `docs/architecture.md` | Target layers, data flow and resource roles |

@@ -6,8 +6,8 @@ Current state only. History is in git.
 
 - Python 3.11+ standard library core, package `yudx-next`, CLI `yudx-next`
 - JSON build spec as the single source of truth
-- GitHub Actions CI (Ubuntu + Windows); virtual Klippy batch tests in WSL
-  (see `docs/bbox-launchpad-wsl-test.md`)
+- GitHub Actions CI (Ubuntu + Windows) with a virtual Klippy batch-test job;
+  local Klippy runs in WSL2 (see `docs/bbox-launchpad-wsl-test.md`)
 - GPL-3.0-or-later
 
 ## What works now (M0 + first M1 part)
@@ -40,11 +40,16 @@ Current state only. History is in git.
   `[homing_override]` homes Y then X then Z, docks at Y=340 with 28 mm
   clearance and Y+ push, Omron on `^toolhead:gpio22`.
 - Unit tests: 60 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
-- Generated reference bundle passes the WSL Klippy batch test:
+- Generated reference bundle passes the Klippy batch test:
   `tools/run_bundle_klippy_test.sh` -> `All 1 test cases passed`, rc=0.
-- Micro 4 bundle passes the same WSL Klippy batch test (scratch run
-  2027-01-01 after the R264 scheduler fix): `All 1 test cases passed`.
-  The test loads the three MCUs with dictionaries, runs the config check,
+  CI job `klippy` runs it on every push with `tests/bundle_klippy/bundle.test`.
+- Micro 4 bundle (`examples/micro4_corexy_350.json`) passes the same batch
+  test with `tests/bundle_klippy/micro4.test`; the four heater boards use the
+  RP2040 dictionary. CI job `klippy` runs it on every push, so the two-board
+  scheduler copy (max_ramping 4, 200 W soft, 220 W hard) is checked
+  automatically. The runner takes optional Klipper folder, dictionary folder,
+  spec and test file arguments.
+  The test loads the MCUs with dictionaries, runs the config check,
   sets a dock row, dry-runs `TEST_DOCK`, runs `CHANGE_TOOL` T1/T0/T7/park and
   prints status.
 
@@ -53,7 +58,8 @@ Current state only. History is in git.
 - The generator covers corexy and 8 tools. Cartographer and Beacon configs
   need their third-party host plugins and are not loaded in the mainline
   Klippy batch test (Omron reference only). Wiring/BOM output is not built yet.
-  CI does not run the Klippy batch test yet (local WSL only).
+  The Klippy batch test uses virtual MCUs only; no heat, motion, CAN wiring or
+  fuse behavior is simulated.
 - Nothing has run on physical hardware.
 - Klipper default `max_extrude_cross_section` is 0.64 mm² for a 0.4 mm nozzle;
   BBox YUDX retract of 8 mm over the 15 mm approach needs 1.283 mm² and the
@@ -62,6 +68,5 @@ Current state only. History is in git.
 
 ## Exact next step
 
-Finish M1 in `docs/roadmap.md`: add wiring/BOM generation, then add the
-generated-bundle Klippy test to CI. After that start M2 (BBox YUDX ooze
-controls and calibration state in our own runtime).
+Finish M1 in `docs/roadmap.md`: add wiring/BOM generation. After that start
+M2 (BBox YUDX ooze controls and calibration state in our own runtime).

@@ -1,6 +1,6 @@
 # Next Level roadmap
 
-Last updated: 2026-12-28.
+Last updated: 2027-01-01.
 
 ## M0 — Foundation (done)
 
@@ -22,8 +22,9 @@ Last updated: 2026-12-28.
       Micro 4 V1.0 heater boards, Tool-Lite CAN, Omron, Cartographer V1-V4
       (USB/CAN) and Beacon RevD/RevH (USB), plus CAN adapters
 - [x] `yudx-next generate` writes a complete bundle with manifest
-- [ ] Klippy batch test runs the generated bundle in CI (virtual MCU)
-      (local WSL run passes with `tools/run_bundle_klippy_test.sh`; CI job next)
+- [x] Klippy batch test runs the generated bundles in CI (virtual MCU):
+      CI job `klippy` runs the Hydra reference spec and the Micro 4 spec with
+      `tools/run_bundle_klippy_test.sh`
 
 ## M2 — Runtime and calibration
 

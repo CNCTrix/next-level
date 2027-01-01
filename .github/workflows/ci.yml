@@ -30,3 +30,83 @@ jobs:
         run: yudx-next plan examples/reference_corexy_350.json --out out
       - name: Generate reference bundle
         run: yudx-next generate examples/reference_corexy_350.json --out out/bundle
+
+  # Virtual Klippy batch test of the generated bundles: the Hydra reference
+  # build and the four-Micro-4 build. No printer hardware is involved. This
+  # checks that both configs load and the toolchanger macros run; it does not
+  # validate heat, motion, CAN wiring or fuses.
+  klippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-serial make gcc gcc-arm-none-eabi libncurses-dev
+          python -m pip install -e .
+      # Same pinned commit as the yudx-klipper config gate: a Klipper master
+      # push must not change what the check tests. Bump it deliberately.
+      - name: Clone Klipper and create its Python environment
+        env:
+          KLIPPER_COMMIT: e6c3e65fd583f2759f60dbec20a559e45d08fbd3   # 2026-11-27
+        run: |
+          set -e
+          git init -q "$HOME/klipper"
+          git -C "$HOME/klipper" remote add origin https://github.com/Klipper3d/klipper.git
+          git -C "$HOME/klipper" fetch -q --depth=1 origin "$KLIPPER_COMMIT"
+          git -C "$HOME/klipper" checkout -q --detach FETCH_HEAD
+          git -C "$HOME/klipper" rev-parse HEAD
+          python3 -m venv "$HOME/klippy-env"
+          "$HOME/klippy-env/bin/pip" install -r "$HOME/klipper/scripts/klippy-requirements.txt"
+      - name: Build the three MCU dictionaries
+        run: |
+          set -e
+          cd "$HOME/klipper"
+          mkdir -p "$GITHUB_WORKSPACE/dict"
+          build_dict() {
+            name="$1"
+            shift
+            printf '%s\n' "$@" > .config
+            make olddefconfig
+            make clean
+            if ! make > /tmp/klipper-make.log 2>&1; then
+              tail -n 25 /tmp/klipper-make.log
+              return 1
+            fi
+            cp out/klipper.dict "$GITHUB_WORKSPACE/dict/$name.dict"
+          }
+          # Mainboard, STM32F103 USB.
+          build_dict stm32f103 \
+            CONFIG_LOW_LEVEL_OPTIONS=y \
+            CONFIG_MACH_STM32=y \
+            CONFIG_MACH_STM32F103=y \
+            CONFIG_STM32_FLASH_START_0000=y \
+            CONFIG_STM32_CLOCK_REF_8M=y \
+            CONFIG_STM32_USB_PA11_PA12=y
+          # Hydra heater board, STM32F446 USB.
+          build_dict stm32f446 \
+            CONFIG_LOW_LEVEL_OPTIONS=y \
+            CONFIG_MACH_STM32=y \
+            CONFIG_MACH_STM32F446=y \
+            CONFIG_STM32_FLASH_START_0000=y \
+            CONFIG_STM32_CLOCK_REF_8M=y \
+            CONFIG_STM32_USB_PA11_PA12=y
+          # Micro 4 heater boards and the Tool-Lite CAN carriage, RP2040.
+          build_dict rp2040 \
+            CONFIG_MACH_RPXXXX=y \
+            CONFIG_MACH_RP2040=y \
+            CONFIG_RPXXXX_FLASH_START_4000=y \
+            CONFIG_RPXXXX_CANBUS=y
+      - name: Klippy batch test (Hydra reference bundle)
+        run: |
+          bash tools/run_bundle_klippy_test.sh \
+            "$HOME/klipper" "$GITHUB_WORKSPACE/dict" \
+            examples/reference_corexy_350.json tests/bundle_klippy/bundle.test
+      - name: Klippy batch test (Micro 4 bundle)
+        run: |
+          bash tools/run_bundle_klippy_test.sh \
+            "$HOME/klipper" "$GITHUB_WORKSPACE/dict" \
+            examples/micro4_corexy_350.json tests/bundle_klippy/micro4.test

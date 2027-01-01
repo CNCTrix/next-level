@@ -66,10 +66,14 @@ checkout under `G:\Projects`. The shared set is `AGENTS-TEMPLATE.md` in
 - Treat `.github/workflows/ci.yml` as the verification gate for source changes
   (compileall, unit tests, validate, plan, generate). Run it locally with
   `python -m unittest discover -s tests` before you call a change verified.
-- The virtual Klippy batch test is not in CI yet. When you change the generated
-  bundle, run it in WSL2 Ubuntu 24.04:
+- CI job `klippy` runs the virtual Klippy batch test for the Hydra reference
+  bundle and the Micro 4 bundle (`examples/reference_corexy_350.json` with
+  `tests/bundle_klippy/bundle.test`, `examples/micro4_corexy_350.json` with
+  `tests/bundle_klippy/micro4.test`). When you change the generated bundle, run
+  it locally in WSL2 Ubuntu 24.04 with the same script:
   `wsl.exe -d Ubuntu-24.04 -- bash -lc 'bash /mnt/g/Projects/next-level/tools/run_bundle_klippy_test.sh'`
-  and report the result.
+  (pass the spec and test file as arguments 3 and 4 for Micro 4) and report the
+  result.
 - Generated scheduler, fuse and PSU values follow `CNCTrix/yudx-klipper`. Keep
   them equal to its latest revision (R264: Hydra `max_ramping 2` / 100 W /
   115 W under a 240 W / 10 A supply; four Micro 4 boards `max_ramping 4` /
