@@ -335,13 +335,13 @@ HEATER_BOARDS: dict[str, HeaterBoard] = {
         controller_fan_pin=None,
         controller_fan_mcu=None,
         heater_budget=(
-            "Per board: 7.5 A or 10 A fuse (~96 W per pair); all four pairs can heat "
-            "together (max_ramping 8, 400 W soft, 420 W hard)"
+            "Per board: 7.5 A or 10 A fuse (~96 W per pair); two boards (four heaters) "
+            "ramp together (max_ramping 4, 200 W soft, 220 W hard)"
         ),
         scheduler=(
-            ("max_ramping", 8),
-            ("max_watts", 400),
-            ("hard_watts", 420),
+            ("max_ramping", 4),
+            ("max_watts", 200),
+            ("hard_watts", 220),
         ),
         firmware=(
             FirmwareOption(

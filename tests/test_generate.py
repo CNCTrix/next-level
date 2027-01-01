@@ -185,9 +185,12 @@ class GenerateTests(unittest.TestCase):
         self.assertIn("initial_WHITE: 0", config)
         self.assertIn("variable_led_layout:              'two_in_series'", config)
         self.assertIn("variable_led_white:               True", config)
-        self.assertIn("variable_max_ramping: 8", files["toolchanger/02_setup.cfg"])
-        self.assertIn("variable_max_watts: 400", files["toolchanger/02_setup.cfg"])
-        self.assertIn("variable_hard_watts: 420", files["toolchanger/02_setup.cfg"])
+        self.assertIn("variable_max_ramping: 4", files["toolchanger/02_setup.cfg"])
+        self.assertIn("variable_max_watts: 200", files["toolchanger/02_setup.cfg"])
+        self.assertIn("variable_hard_watts: 220", files["toolchanger/02_setup.cfg"])
+        for name, text in files.items():
+            for stale in ("120 W", "400 W", "420 W", "max_ramping 8"):
+                self.assertNotIn(stale, text, f"Micro 4 copy still says {stale} in {name}")
         pins = [
             ("HOTEND_1_2", "gpio20", "gpio28", "gpio16"),
             ("HOTEND_1_2", "gpio21", "gpio29", "gpio17"),

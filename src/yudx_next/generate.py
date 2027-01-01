@@ -793,6 +793,70 @@ def _manifest(
     }
 
 
+# Text for the four-board Micro 4 copy, matching CNCTrix/yudx-klipper R264:
+# two boards (four heaters) ramp together under a 360 W / 15 A supply, not the
+# Hydra's 120 W shared fuse.
+MICRO4_COPY: dict[str, tuple[tuple[str, str], ...]] = {
+    "02_setup.cfg": (
+        (
+            r"(?s)# The eight heater outputs share 120 W \(5 A at 24 V\); max_power is per heater.*?"
+            r"# the first ramp may still start under hard_watts \(115 W, below the fuse\)\.",
+            "# Each Micro 4 board has its own fuse and two heaters; max_power is per heater\n"
+            "# and cannot enforce a shared budget. The generated copy lets two boards\n"
+            "# (four heaters) ramp together: max_ramping 4, max_watts 200 W, hard_watts\n"
+            "# 220 W. This estimates live draw from each heater's PWM, counts heaters\n"
+            "# ramping (target > 0, temperature below target - 5), and starts a queued\n"
+            "# tool only while both the ramp cap (max_ramping) and the watt budget allow\n"
+            "# it. A ramp is charged only for what it adds; standby draw is already counted.",
+        ),
+        (
+            r"(?m)^variable_max_ramping:.*$",
+            "variable_max_ramping: 4         # two boards (four heaters) ramp together",
+        ),
+        (
+            r"(?m)^variable_max_watts:.*$",
+            "variable_max_watts: 200         # 200 W heater budget (4 x 48 W = 192 W)",
+        ),
+        (
+            r"(?m)^variable_hard_watts:.*$",
+            "variable_hard_watts: 220        # ceiling for the first ramp when holds leave no room under max_watts",
+        ),
+        (
+            r"W budget \(~120 W fuse limit\)",
+            "W budget (two boards at a time, 7.5 A or 10 A fuse per board)",
+        ),
+    ),
+    "03_print.cfg": (
+        (
+            r"Hydra's 120 W heater budget",
+            "Micro 4 copy's 200 W heater budget (two boards at a time)",
+        ),
+        (
+            r"(?s)  # Heat the initial tool through the scheduler\. A direct\n"
+            r"  # SET_HEATER_TEMPERATURE here would ramp a third heater alongside the two\n"
+            r"  # the scheduler allows \(3 x 48 W = 144 W against a ~120 W budget\)\. Queue\n"
+            r"  # the next tool first, then the initial one with PRIORITY so it lands at\n"
+            r"  # the front and starts on the first tick; TEMPERATURE_WAIT below blocks\n"
+            r"  # until it is actually hot\.",
+            "  # Heat the initial tool through the scheduler so it follows the copy's\n"
+            "  # budget and preheat order. Queue the next tool first, then the initial one\n"
+            "  # with PRIORITY so it lands at the front and starts on the first tick;\n"
+            "  # TEMPERATURE_WAIT below blocks until it is actually hot.",
+        ),
+        (
+            r"check the 120 W budget",
+            "check the 200 W heater budget and PSU capacity",
+        ),
+    ),
+    "07_recovery.cfg": (
+        (
+            r"Restore the other targets through the scheduler, inside the 120 W limit\.",
+            "Restore the other targets through the scheduler, within the Micro 4 copy's heater budget.",
+        ),
+    ),
+}
+
+
 def _apply_scheduler(content: str, heater: HeaterBoard) -> str:
     for variable, value in heater.scheduler:
         content = re.sub(
@@ -800,6 +864,15 @@ def _apply_scheduler(content: str, heater: HeaterBoard) -> str:
             f"variable_{variable}: {value}",
             content,
         )
+    return content
+
+
+def _apply_heater_copy(content: str, name: str, heater: HeaterBoard) -> str:
+    """Rewrite the macro text for the selected heater board layout."""
+    if heater.id != "mellow_micro4_x4":
+        return content
+    for pattern, replacement in MICRO4_COPY.get(name, ()):
+        content = re.sub(pattern, replacement, content)
     return content
 
 
@@ -832,6 +905,7 @@ def generate_bundle(spec: BuildSpec) -> dict[str, str]:
         content = path.read_text(encoding="utf-8")
         if name == "02_setup.cfg" and heater.scheduler:
             content = _apply_scheduler(content, heater)
+        content = _apply_heater_copy(content, name, heater)
         files[f"toolchanger/{name}"] = content
 
     manifest = _manifest(spec, files, mainboard, heater, carriage, probe)

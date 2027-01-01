@@ -47,7 +47,8 @@ output, the web UI and runtime extensions come next (see
   - `toolchanger/tool_0.cfg`..`tool_7.cfg` — shared extruder, 8 heaters,
     `max_extrude_cross_section`, `min_extrude_temp: 0`, dock fans and `Tn`.
   - `toolchanger/01_core.cfg`..`08_compat.cfg` — the proven YUDX macros ported
-    from CNCTrix/yudx-klipper; the Micro 4 copy sets the 400 W scheduler.
+    from CNCTrix/yudx-klipper; the Micro 4 copy sets the two-board scheduler
+    (`max_ramping 4`, 200 W soft, 220 W hard, for the 360 W / 15 A supply).
   - `manifest.json` — file hashes, findings, computed limits, hardware labels,
     firmware/flash data and the board ID placeholders the builder must replace.
 - **Virtual Klippy tests** for BBox-Launchpad (`tests/bbox_klippy/`) and for a

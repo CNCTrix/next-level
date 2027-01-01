@@ -32,6 +32,9 @@ Current state only. History is in git.
   `toolchanger/00_config.cfg`, `toolchanger/tool_0..7.cfg`, shared macros
   `01_core.cfg`..`08_compat.cfg` and `manifest.json` with hashes, findings,
   computed limits, firmware/flash data and board ID placeholders.
+- Micro 4 copy matches CNCTrix/yudx-klipper R264: scheduler `max_ramping 4`,
+  `max_watts 200`, `hard_watts 220`; the generated bundle rewrites the Hydra
+  120 W text and the README and calibration notes quote the two-board limits.
 - Generated reference config values: `max_extrude_cross_section: 5`,
   `min_extrude_temp: 0`, `max_temp: 270`, Y homes at min (`position_endstop: 0`),
   `[homing_override]` homes Y then X then Z, docks at Y=340 with 28 mm
@@ -39,6 +42,8 @@ Current state only. History is in git.
 - Unit tests: 60 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
 - Generated reference bundle passes the WSL Klippy batch test:
   `tools/run_bundle_klippy_test.sh` -> `All 1 test cases passed`, rc=0.
+- Micro 4 bundle passes the same WSL Klippy batch test (scratch run
+  2027-01-01 after the R264 scheduler fix): `All 1 test cases passed`.
   The test loads the three MCUs with dictionaries, runs the config check,
   sets a dock row, dry-runs `TEST_DOCK`, runs `CHANGE_TOOL` T1/T0/T7/park and
   prints status.

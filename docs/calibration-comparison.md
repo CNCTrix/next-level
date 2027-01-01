@@ -42,7 +42,7 @@ From `yudx-klipper`:
   after changing any dock.
 - Extra travel retraction can open the gears: keep `retract_dist` at 1 mm.
 - Heater power limits: Hydra 2 ramps / 100 W soft / 115 W hard; Micro 4
-  8 ramps / 400 W soft / 420 W hard.
+  4 ramps / 200 W soft / 220 W hard (two boards, four heaters, at a time).
 
 From `yudx-klipper-config-gen`:
 
