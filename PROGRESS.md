@@ -30,8 +30,13 @@ Current state only. History is in git.
   for any catalog mainboard, Hydra or Micro 4 heater boards, Tool-Lite CAN and
   an Omron, Cartographer or Beacon probe: `printer.cfg`, `essential_macros.cfg`,
   `toolchanger/00_config.cfg`, `toolchanger/tool_0..7.cfg`, shared macros
-  `01_core.cfg`..`08_compat.cfg` and `manifest.json` with hashes, findings,
-  computed limits, firmware/flash data and board ID placeholders.
+  `01_core.cfg`..`08_compat.cfg`, `manifest.json` with hashes, findings,
+  computed limits, firmware/flash data and board ID placeholders, and
+  `WIRING_AND_BOM.md` (`src/yudx_next/wiring.py`): mainboard and carriage
+  pinout, heater-board wiring for one Pulsar3D Hydra or four Micro 4 boards,
+  parts list, all six catalog USB-to-CAN adapters (BTT U2C, FLY-UTOC 1,
+  FLY-UTOC 3, FYSETC UCAN, PiCAN, ToqueCAN; the last three marked unverified),
+  fuses, 24 V supply sizing and grounding rules.
 - Micro 4 copy matches CNCTrix/yudx-klipper R264: scheduler `max_ramping 4`,
   `max_watts 200`, `hard_watts 220`; the generated bundle rewrites the Hydra
   120 W text and the README and calibration notes quote the two-board limits.
@@ -39,7 +44,7 @@ Current state only. History is in git.
   `min_extrude_temp: 0`, `max_temp: 270`, Y homes at min (`position_endstop: 0`),
   `[homing_override]` homes Y then X then Z, docks at Y=340 with 28 mm
   clearance and Y+ push, Omron on `^toolhead:gpio22`.
-- Unit tests: 60 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
+- Unit tests: 63 pass locally (`PYTHONPATH=src python -m unittest discover -s tests -v`).
 - Generated reference bundle passes the Klippy batch test:
   `tools/run_bundle_klippy_test.sh` -> `All 1 test cases passed`, rc=0.
   CI job `klippy` runs it on every push with `tests/bundle_klippy/bundle.test`.
@@ -57,7 +62,8 @@ Current state only. History is in git.
 
 - The generator covers corexy and 8 tools. Cartographer and Beacon configs
   need their third-party host plugins and are not loaded in the mainline
-  Klippy batch test (Omron reference only). Wiring/BOM output is not built yet.
+  Klippy batch test (Omron reference only). `WIRING_AND_BOM.md` is a wiring
+  plan and parts list only: no heat, current, CAN or fuse measurement exists.
   The Klippy batch test uses virtual MCUs only; no heat, motion, CAN wiring or
   fuse behavior is simulated.
 - Nothing has run on physical hardware.
@@ -68,5 +74,6 @@ Current state only. History is in git.
 
 ## Exact next step
 
-Finish M1 in `docs/roadmap.md`: add wiring/BOM generation. After that start
-M2 (BBox YUDX ooze controls and calibration state in our own runtime).
+M1 in `docs/roadmap.md` is done except user approval of the reference build
+sheet. Next: start M2 (BBox YUDX ooze controls and calibration state in our own
+runtime) and check the generated `WIRING_AND_BOM.md` with the user.

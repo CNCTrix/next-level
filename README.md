@@ -12,9 +12,9 @@ and 4 x Mellow Fly Micro 4 V1.0 heater boards, the Mellow Fly Tool-Lite CAN
 carriage, the Omron D2F-01 switch, and all Cartographer (V1-V4, USB/CAN) and
 Beacon (RevD/RevH, USB) probes, with firmware and flashing notes. The generated
 reference and Micro 4 bundles load and run in the Klipper batch test harness,
-locally in WSL and in CI. Wiring/BOM
-output, the web UI and runtime extensions come next (see
-[docs/roadmap.md](docs/roadmap.md)).
+locally in WSL and in CI. The generated
+bundle includes a wiring plan and parts list. The web UI and runtime
+extensions come next (see [docs/roadmap.md](docs/roadmap.md)).
 
 ## What works today
 
@@ -52,6 +52,10 @@ output, the web UI and runtime extensions come next (see
     (`max_ramping 4`, 200 W soft, 220 W hard, for the 360 W / 15 A supply).
   - `manifest.json` — file hashes, findings, computed limits, hardware labels,
     firmware/flash data and the board ID placeholders the builder must replace.
+  - `WIRING_AND_BOM.md` — wiring plan and parts list for the selected hardware:
+    mainboard and carriage pinout, heater-board wiring for one Pulsar3D Hydra
+    or four Micro 4 boards, every USB-to-CAN adapter option from the catalog,
+    fuses, 24 V supply sizing and grounding rules.
 - **Virtual Klippy tests** for BBox-Launchpad (`tests/bbox_klippy/`) and for
   generated bundles (`tests/bundle_klippy/`): the Hydra reference build and the
   four-Micro-4 build. CI runs both in the `klippy` job.
@@ -103,6 +107,9 @@ the same script for both the Hydra reference spec and the Micro 4 spec.
   `beacon_klipper`). Mainline Klipper cannot load those probe sections, so the
   virtual Klippy batch test covers the Omron reference build only.
 - Set the bed thermistor type and tune PID values before heating.
+- `WIRING_AND_BOM.md` is a wiring plan and parts list only: no heat, current,
+  CAN or fuse measurement has run on a printer. Verify every pin and meter the
+  24 V branches before power-on.
 - Park the tool (`T-1`) before Z homing, QGL or bed mesh: the Omron switch sits
   above the nozzle.
 - Calibrate the dock row, probe `z_offset` and tool offsets before the first
@@ -112,7 +119,7 @@ the same script for both the Hydra reference spec and the Micro 4 spec.
 
 | Path | Contents |
 |---|---|
-| `src/yudx_next/` | Core package: `spec.py`, `rules.py`, `plan.py`, `catalog.py`, `generate.py`, `cli.py` |
+| `src/yudx_next/` | Core package: `spec.py`, `rules.py`, `plan.py`, `catalog.py`, `generate.py`, `wiring.py`, `cli.py` |
 | `src/yudx_next/templates/` | Shared toolchanger macros ported from CNCTrix/yudx-klipper |
 | `examples/` | Reference build spec (Hydra) and Micro 4 build spec |
 | `tests/` | Unit tests plus the `bbox_klippy` and `bundle_klippy` fixtures |

@@ -40,7 +40,8 @@ reaches parity.
 build.json ──► spec.py ──► rules.py ──► plan.py ──► CLI / web UI
                               │
                               ├──► generate.py: printer.cfg, essential_macros.cfg,
-                              │                 toolchanger/*.cfg, manifest.json
+                              │                 toolchanger/*.cfg, manifest.json,
+                              │                 WIRING_AND_BOM.md (wiring.py)
                               └──► runtime (M2): ooze controls, calibration state, extra
 ```
 
@@ -64,6 +65,10 @@ No partial bundle is written when validation fails.
   CNCTrix/yudx-klipper (GPL-3.0-or-later).
 - `manifest.json`: provenance, spec snapshot, hardware labels, firmware/flash
   data, hashes, placeholders and findings.
+- `WIRING_AND_BOM.md`: rendered by `wiring.py` from the spec and catalog:
+  mainboard and carriage pinout, heater-board wiring (Hydra or four Micro 4),
+  every catalog USB-to-CAN adapter, parts list, fuses, 24 V supply sizing,
+  grounding rules and the power-on sequence. It is a plan, not a measurement.
 
 ## How the provided resources fit
 

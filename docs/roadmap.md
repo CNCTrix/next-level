@@ -16,7 +16,10 @@ Last updated: 2027-01-01.
 - [x] Machine `printer.cfg` and `essential_macros.cfg` from the build spec
 - [x] Extruder/tool files (`tool_0.cfg`..`tool_7.cfg`) and toolchanger
       includes with the YUDX values
-- [ ] Wiring and BOM generation merged from the machine and toolchanger sides
+- [x] Wiring and BOM generation: `WIRING_AND_BOM.md` has the mainboard and
+      carriage pinout, heater-board wiring for one Pulsar3D Hydra or four
+      Micro 4 boards, all USB-to-CAN adapter options from the catalog, fuses,
+      24 V supply sizing and grounding rules
 - [x] Board, carriage and probe catalog with firmware/flashing data in one
       data set: 19 mainboards from yudx-klipper-config-gen, Hydra and 4 x Mellow
       Micro 4 V1.0 heater boards, Tool-Lite CAN, Omron, Cartographer V1-V4

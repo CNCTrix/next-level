@@ -31,6 +31,7 @@ from .catalog import (
 from .plan import build_plan
 from .rules import has_errors, validate
 from .spec import BuildSpec
+from .wiring import render_wiring_bom
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates" / "toolchanger"
 
@@ -784,6 +785,10 @@ def _manifest(
         "findings": [item.to_dict() for item in findings],
         "computed": build_plan(spec)["computed"],
         "provenance": {
+            "wiring_bom": (
+                "WIRING_AND_BOM.md rendered from the spec and the hardware catalog; "
+                "wiring and power figures follow CNCTrix/yudx-klipper R264"
+            ),
             "runtime_macros": "toolchanger/01..08 ported from CNCTrix/yudx-klipper (GPL-3.0-or-later)",
             "hardware_data": (
                 "CNCTrix/yudx-klipper machines data, CNCTrix/yudx-klipper-config-gen "
@@ -893,6 +898,7 @@ def generate_bundle(spec: BuildSpec) -> dict[str, str]:
         "toolchanger/00_config.cfg": _render_config_cfg(
             spec, mainboard, heater, carriage, probe
         ),
+        "WIRING_AND_BOM.md": render_wiring_bom(spec),
     }
     for index in range(spec.tools.count):
         files[f"toolchanger/tool_{index}.cfg"] = _render_tool(

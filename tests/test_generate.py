@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from yudx_next.cli import main  # noqa: E402
-from yudx_next.catalog import HEATER_BOARDS, MAINBOARDS  # noqa: E402
+from yudx_next.catalog import ADAPTERS, HEATER_BOARDS, MAINBOARDS  # noqa: E402
 from yudx_next.generate import (  # noqa: E402
     GenerateError,
     PLACEHOLDERS,
@@ -47,6 +47,7 @@ class GenerateTests(unittest.TestCase):
             "printer.cfg",
             "essential_macros.cfg",
             "manifest.json",
+            "WIRING_AND_BOM.md",
             "toolchanger/00_config.cfg",
         }
         expected.update(f"toolchanger/{name}" for name in SHARED_MACROS)
@@ -211,6 +212,55 @@ class GenerateTests(unittest.TestCase):
         self.assertIn("__HOTEND_7_8_USB_ID__", tokens)
         self.assertNotIn("__HYDRA_USB_ID__", tokens)
 
+    def test_wiring_bom_covers_hydra_and_micro4(self):
+        hydra = generate_bundle(load_spec(REFERENCE))["WIRING_AND_BOM.md"]
+        for text in (
+            "Pulsar3D Hydra",
+            "5 A time-delay",
+            "240 W / 10 A",
+            "max_ramping 2",
+            "USB-to-CAN adapter options",
+            "Fly Tool-Lite CAN",
+        ):
+            self.assertIn(text, hydra)
+        self.assertNotIn("4 x Mellow Fly Micro 4", hydra)
+        self.assertNotIn("USB 2.0 hub", hydra)
+
+        data = reference_data()
+        data["boards"]["heater_board"] = "mellow_micro4_x4"
+        micro4 = generate_bundle(spec_from_dict(data))["WIRING_AND_BOM.md"]
+        for text in (
+            "4 x Mellow Fly Micro 4",
+            "USB 2.0 hub",
+            "7.5 A or 10 A",
+            "360 W / 15 A",
+            "max_ramping 4",
+            "max_watts 200",
+            "hard_watts 220",
+        ):
+            self.assertIn(text, micro4)
+        self.assertNotIn("Pulsar3D Hydra heater board", micro4)
+        self.assertNotIn("Hydra branch", micro4)
+
+    def test_wiring_bom_lists_every_can_adapter(self):
+        wiring = generate_bundle(self.spec)["WIRING_AND_BOM.md"]
+        self.assertIn("## USB-to-CAN adapter options", wiring)
+        for adapter in ADAPTERS.values():
+            self.assertIn(adapter.name, wiring, adapter.id)
+            self.assertIn(adapter.manufacturer, wiring, adapter.id)
+            self.assertIn(adapter.mcu, wiring, adapter.id)
+            self.assertIn(f"`{adapter.id}`", wiring, adapter.id)
+
+    def test_wiring_bom_adapter_needed_only_without_native_can(self):
+        native = generate_bundle(self.spec)["WIRING_AND_BOM.md"]
+        self.assertIn("has a native CAN port", native)
+        data = reference_data()
+        data["boards"]["mainboard"] = "spider_v2_2"
+        no_can = generate_bundle(spec_from_dict(data))["WIRING_AND_BOM.md"]
+        self.assertIn("has no native CAN port", no_can)
+        self.assertIn("Fit one USB-to-CAN adapter", no_can)
+        self.assertIn("Spider v2.2", no_can)
+
     def test_every_catalog_mainboard_generates_pins(self):
         for board_id, board in MAINBOARDS.items():
             data = reference_data()
@@ -260,7 +310,7 @@ class GenerateTests(unittest.TestCase):
             code, out, err = run_cli("generate", str(REFERENCE), "--out", str(target))
             self.assertEqual(code, 0)
             self.assertEqual(err, "")
-            self.assertIn("Wrote 20 files", out)
+            self.assertIn("Wrote 21 files", out)
             self.assertIn("User input still required:", out)
             self.assertTrue((target / "printer.cfg").is_file())
             self.assertTrue((target / "toolchanger" / "tool_7.cfg").is_file())
